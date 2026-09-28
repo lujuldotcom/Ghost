@@ -185,6 +185,9 @@ Caddyfile
 /clients/announcement-bar/.vitest-attachments
 /clients/announcement-bar/test/acceptance/__screenshots__
 
+# lujul public app vendor
+/clients/vendor/umd
+
 # Build files
 /clients/*/build
 /ghost/*/build
