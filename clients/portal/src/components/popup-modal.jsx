@@ -7,7 +7,6 @@ import { getFontFaceStyles } from './global.styles';
 import { getActivePage, getPages } from '../pages';
 import { signupAccessAllowsGifts } from '../utils/gift-subscriptions';
 import PopupNotification from './common/popup-notification';
-import PoweredBy from './common/powered-by';
 import {
   getSiteProducts,
   hasAvailablePrices,
@@ -170,8 +169,6 @@ export class PopupContent extends React.Component {
       ...Styles.page[page],
     };
     const popupWidthStyle = '';
-    let popupSize = 'regular';
-
     let cookieBannerText = '';
     let pageClass = page;
     switch (page) {
@@ -199,7 +196,6 @@ export class PopupContent extends React.Component {
     if (noOfProducts > 1 && !isInviteOnly({ site }) && hasAvailablePrices({ site, pageQuery })) {
       if (page === 'signup') {
         pageClass += ' full-size';
-        popupSize = 'full';
       }
     }
 
@@ -212,7 +208,6 @@ export class PopupContent extends React.Component {
       page === 'giftManage'
     ) {
       pageClass += ' full-size';
-      popupSize = 'full';
     }
 
     // Magic link page reached via gift redemption: render in the same
@@ -221,14 +216,12 @@ export class PopupContent extends React.Component {
     // existing full-size CSS rules apply.
     if (page === 'magiclink' && lastPage === 'gift') {
       pageClass += ' full-size giftRedemption';
-      popupSize = 'full';
     }
 
     const freeProduct = hasFreeProductPrice({ site });
     if ((freeProduct && noOfProducts > 2) || (!freeProduct && noOfProducts > 1)) {
       if (page === 'accountPlan') {
         pageClass += ' full-size';
-        popupSize = 'full';
       }
     }
 
@@ -251,12 +244,6 @@ export class PopupContent extends React.Component {
     }
 
     const containerClassName = `${className} ${popupWidthStyle} ${pageClass}`;
-    const isGiftLayout =
-      isGiftCheckout ||
-      page === 'giftSuccess' ||
-      page === 'giftRedemption' ||
-      page === 'giftManage' ||
-      (page === 'magiclink' && lastPage === 'gift');
     this.sendPortalPreviewReadyEvent();
     return (
       <>
@@ -273,28 +260,8 @@ export class PopupContent extends React.Component {
           >
             <CookieDisabledBanner message={cookieBannerText} />
             {this.renderActivePage()}
-            {popupSize === 'full' && !isGiftLayout ? (
-              <div
-                className={
-                  'gh-portal-powered inside ' + (hasMode(['preview']) ? 'hidden ' : '') + pageClass
-                }
-              >
-                <PoweredBy />
-              </div>
-            ) : (
-              ''
-            )}
           </div>
         </div>
-        {page !== 'share' && !isGiftLayout && (
-          <div
-            className={
-              'gh-portal-powered outside ' + (hasMode(['preview']) ? 'hidden ' : '') + pageClass
-            }
-          >
-            <PoweredBy />
-          </div>
-        )}
       </>
     );
   }
