@@ -1,6 +1,6 @@
 /* eslint-env node */
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import pkg from './package.json';
 import { publicAppViteConfig } from '@internal/cfg-vite-public-app';
 import { countryFlagsPlugin } from './vite-plugin-country-flags';
@@ -21,6 +21,12 @@ export default publicAppViteConfig({
     },
     resolve: {
       dedupe: ['@tryghost/debug'],
+      alias: {
+        '@tryghost/i18n/registry/portal': resolve(
+          import.meta.dirname,
+          '../../packages/i18n/src/registry-lujul/portal.ts',
+        ),
+      },
     },
     test: {
       setupFiles: './test/setup-tests.ts',
