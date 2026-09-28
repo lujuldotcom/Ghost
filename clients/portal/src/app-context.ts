@@ -18,6 +18,7 @@ type PortalContext = {
   pageData?: (Record<string, unknown> & { direct?: boolean }) | null | undefined;
   doAction: (action: string, data?: unknown) => unknown;
   dir: string;
+  locale?: string;
   outfitRegularUrl?: string | undefined;
   outfitBoldUrl?: string | undefined;
   showPopup?: boolean;
@@ -38,6 +39,7 @@ const defaults: PortalContext = {
     return { action, data };
   },
   dir: 'ltr',
+  locale: 'en',
 };
 
 const AppContext = React.createContext<PortalContext>(defaults);
