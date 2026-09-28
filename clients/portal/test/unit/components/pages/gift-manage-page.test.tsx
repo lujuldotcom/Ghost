@@ -20,11 +20,12 @@ const scheduledGift: OpenGift = {
   expires_at: '2027-12-24T10:59:59.000Z',
 };
 
-function setup({ gift, timezone }: { gift: OpenGift; timezone: string }) {
+function setup({ gift, timezone, locale }: { gift: OpenGift; timezone: string; locale?: string }) {
   const updateDelivery = vi.fn();
   const utils = render(<GiftManagePage />, {
     overrideContext: {
       site: { ...testSite, timezone },
+      ...(locale ? { locale } : {}),
       page: 'giftManage',
       pageData: { id: gift.id, key: 'signed-key', gift },
       api: { gift: { updateDelivery } },
@@ -84,9 +85,19 @@ describe.each(runnerTimeZones)('GiftManagePage with the browser in %s', (runnerT
     (timezone) => {
       const { dateLabel } = setup({ gift: scheduledGift, timezone });
 
-      expect(dateLabel()).toBe('24 Dec 2026');
+      expect(dateLabel()).toBe('Dec 24, 2026');
     },
   );
+
+  test("shows the delivery day in the reader's locale", () => {
+    const { dateLabel } = setup({
+      gift: scheduledGift,
+      timezone: 'Pacific/Auckland',
+      locale: 'fr',
+    });
+
+    expect(dateLabel()).toBe('24 déc. 2026');
+  });
 
   test.each(['Pacific/Auckland', 'Europe/London'])(
     'names the new day after a save on a site in %s',
@@ -104,7 +115,7 @@ describe.each(runnerTimeZones)('GiftManagePage with the browser in %s', (runnerT
       fireEvent.click(getByRole('button', { name: 'Save' }));
 
       await waitFor(() => {
-        expect(subtitle()).toBe("We'll email it to recipient@example.com on 26 Dec 2026.");
+        expect(subtitle()).toBe("We'll email it to recipient@example.com on Dec 26, 2026.");
       });
       expect(updateDelivery).toHaveBeenCalledWith({
         id: 'gift_1',
@@ -129,7 +140,7 @@ describe.each(runnerTimeZones)('GiftManagePage with the browser in %s', (runnerT
 
     // An instant, so the day is the browser's own day for it.
     const sentDay = new Date(sentAt).getDate();
-    expect(subtitle()).toBe(`We emailed it to recipient@example.com on ${sentDay} Dec 2026.`);
+    expect(subtitle()).toBe(`We emailed it to recipient@example.com on Dec ${sentDay}, 2026.`);
   });
 });
 
@@ -205,7 +216,7 @@ describe('GiftManagePage when a save fails', () => {
     fireEvent.click(retry);
 
     await waitFor(() => {
-      expect(subtitle()).toBe("We'll email it to new@example.com on 24 Dec 2026.");
+      expect(subtitle()).toBe("We'll email it to new@example.com on Dec 24, 2026.");
     });
     expect(updateDelivery).toHaveBeenCalledTimes(2);
   });

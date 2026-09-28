@@ -8,7 +8,7 @@ import DatePicker from '../common/date-picker';
 import GiftCard from '../common/gift-card';
 import InputField from '../common/input-field';
 import copyTextToClipboard from '../../utils/copy-to-clipboard';
-import { getDateString, parseDateValue } from '../../utils/date-time';
+import { getCalendarDateString, toDateValue } from '../../utils/date-time';
 import { getGiftDurationLabel } from '../../utils/gift-redemption-notification';
 import { t } from '../../utils/i18n';
 import useCardTilt from '../../utils/use-card-tilt';
@@ -52,6 +52,7 @@ type FieldErrors = { email?: string | undefined; date?: string | undefined };
 interface GiftManageContext {
   brandColor: string;
   site: { icon?: string; title?: string } | null;
+  locale?: string;
   pageData?: { id?: string; key?: string; hash?: string; gift?: OpenGift | null };
   api?: {
     gift: {
@@ -170,7 +171,7 @@ const GiftManageForm = ({
   hash: string | undefined;
   context: GiftManageContext & Required<Pick<GiftManageContext, 'api'>>;
 }) => {
-  const { site, brandColor, api, doAction } = context;
+  const { site, brandColor, api, doAction, locale = 'en' } = context;
   const { cardRef, containerProps: cardTiltProps } = useCardTilt();
 
   const [current, setCurrent] = useState<DisplayedGift>(gift);
@@ -186,7 +187,7 @@ const GiftManageForm = ({
   const state = current.state;
   // Dates are written as gift checkout writes them. A delivery day is a
   // calendar day, read as one rather than as an instant in some timezone.
-  const calendarDay = (value: string | null) => getDateString(parseDateValue(value));
+  const calendarDay = (value: string | null) => getCalendarDateString(value, { locale });
   // Today picked for a gift due another day sends it as soon as it's saved.
   const sendsNow = date === current.today && current.delivery_date !== current.today;
 
@@ -385,7 +386,9 @@ const GiftManageForm = ({
         <Interpolate
           mapping={{
             recipientEmail: bold(current.recipient_email),
-            sentDate: bold(getDateString(current.sent_at)),
+            sentDate: bold(
+              current.sent_at ? calendarDay(toDateValue(new Date(current.sent_at))) : '',
+            ),
           }}
           string={t('We emailed it to {recipientEmail} on {sentDate}.')}
         />
