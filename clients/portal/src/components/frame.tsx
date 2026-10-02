@@ -25,6 +25,12 @@ export default class Frame extends Component<FrameProps> {
     this.mountedNode.addEventListener('load', this.handleLoad);
   }
 
+  override componentDidUpdate(prevProps: FrameProps) {
+    if (this.iframeHtml && prevProps.dataDir !== this.props.dataDir) {
+      this.iframeHtml.setAttribute('dir', String(this.props.dataDir));
+    }
+  }
+
   handleLoad = () => {
     this.setupFrameBaseStyle();
   };
