@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom';
 
 import './index.css';
 import App from './app';
+import { observeScriptLocale } from './observe-script-locale';
 
 const ROOT_DIV_ID = 'sodo-search-root';
 
@@ -12,11 +13,14 @@ function addRootDiv() {
   document.body.appendChild(elem);
 }
 
-function getSiteData() {
+function getScriptTag() {
   /**
    * @type {HTMLElement}
    */
-  const scriptTag = document.querySelector('script[data-sodo-search]');
+  return document.querySelector('script[data-sodo-search]');
+}
+
+function getSiteData(scriptTag) {
   if (scriptTag) {
     const adminUrl = scriptTag.dataset.sodoSearch;
     // secretlint-disable-next-line @secretlint/secretlint-rule-pattern
@@ -35,22 +39,38 @@ function setup() {
 }
 
 function init() {
-  const { adminUrl, apiKey, stylesUrl, locale, outfitRegularUrl, outfitBoldUrl } = getSiteData();
+  const scriptTag = getScriptTag();
+  const { adminUrl, apiKey, stylesUrl, locale, outfitRegularUrl, outfitBoldUrl } =
+    getSiteData(scriptTag);
   const adminBaseUrl = (adminUrl || window.location.origin)?.replace(/\/+$/, '');
   setup();
-  ReactDOM.render(
-    <React.StrictMode>
-      <App
-        adminUrl={adminBaseUrl}
-        apiKey={apiKey}
-        stylesUrl={stylesUrl}
-        locale={locale}
-        outfitRegularUrl={outfitRegularUrl}
-        outfitBoldUrl={outfitBoldUrl}
-      />
-    </React.StrictMode>,
-    document.getElementById(ROOT_DIV_ID),
-  );
+
+  const root = document.getElementById(ROOT_DIV_ID);
+
+  // Rendering the same element tree into the same root updates the mounted App's
+  // props instead of remounting it, so a locale change keeps the popup, query and
+  // search index.
+  const renderApp = (appLocale) => {
+    ReactDOM.render(
+      <React.StrictMode>
+        <App
+          adminUrl={adminBaseUrl}
+          apiKey={apiKey}
+          stylesUrl={stylesUrl}
+          locale={appLocale}
+          outfitRegularUrl={outfitRegularUrl}
+          outfitBoldUrl={outfitBoldUrl}
+        />
+      </React.StrictMode>,
+      root,
+    );
+  };
+
+  renderApp(locale);
+
+  if (scriptTag) {
+    observeScriptLocale(scriptTag, (nextLocale) => renderApp(nextLocale || 'en'));
+  }
 }
 
 init();

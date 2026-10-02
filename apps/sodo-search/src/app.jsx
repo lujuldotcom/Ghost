@@ -38,7 +38,22 @@ export default class App extends React.Component {
     this.initSetup();
   }
 
-  componentDidUpdate(_prevProps, prevState) {
+  componentDidUpdate(prevProps, prevState) {
+    if (prevProps.locale !== this.props.locale) {
+      const i18n = i18nLib(this.props.locale || 'en', 'search');
+
+      /*
+       * lujul currently bundles only en/fr for Search; unsupported locales fall
+       * back to English, so runtime locale switches cannot change direction.
+       * SearchIndex fixes its tokenisation direction at construction time.
+       * Supporting a future RTL locale therefore requires a separate reindexing
+       * contract rather than changing only the rendered frame direction.
+       */
+      this.setState({
+        t: i18n.t,
+      });
+    }
+
     if (prevState.showPopup !== this.state.showPopup) {
       /** Remove background scroll when popup is opened */
       try {
