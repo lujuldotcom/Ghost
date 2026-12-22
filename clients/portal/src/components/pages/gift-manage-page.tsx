@@ -8,7 +8,7 @@ import DatePicker from '../common/date-picker';
 import GiftCard from '../common/gift-card';
 import InputField from '../common/input-field';
 import copyTextToClipboard from '../../utils/copy-to-clipboard';
-import { getCalendarDateString, toDateValue } from '../../utils/date-time';
+import { getCalendarDateString, getSiteDateString } from '../../utils/date-time';
 import { getGiftDurationLabel } from '../../utils/gift-redemption-notification';
 import { t } from '../../utils/i18n';
 import useCardTilt from '../../utils/use-card-tilt';
@@ -51,7 +51,7 @@ type FieldErrors = { email?: string | undefined; date?: string | undefined };
 
 interface GiftManageContext {
   brandColor: string;
-  site: { icon?: string; title?: string } | null;
+  site: { icon?: string; title?: string; timezone?: string | null } | null;
   locale?: string;
   pageData?: { id?: string; key?: string; hash?: string; gift?: OpenGift | null };
   api?: {
@@ -387,7 +387,7 @@ const GiftManageForm = ({
           mapping={{
             recipientEmail: bold(current.recipient_email),
             sentDate: bold(
-              current.sent_at ? calendarDay(toDateValue(new Date(current.sent_at))) : '',
+              getSiteDateString(current.sent_at, { locale, timezone: site?.timezone }),
             ),
           }}
           string={t('We emailed it to {recipientEmail} on {sentDate}.')}

@@ -48,6 +48,7 @@ const runnerTimeZones = [
   'Pacific/Auckland',
   'Pacific/Honolulu',
   'Etc/GMT+12',
+  'America/Los_Angeles',
 ];
 
 // Node applies a new TZ to the dates made after it is set.
@@ -76,18 +77,23 @@ describe.each(runnerTimeZones)('GiftManagePage with the browser in %s', (runnerT
       'Pacific/Auckland': -780,
       'Pacific/Honolulu': 600,
       'Etc/GMT+12': 720,
+      'America/Los_Angeles': 480,
     };
     expect(new Date(2026, 11, 24).getTimezoneOffset()).toBe(offsets[runnerTimeZone]);
   });
 
-  test.each(['Pacific/Auckland', 'Pacific/Fiji', 'Pacific/Honolulu', 'Europe/London'])(
-    'shows the delivery day as checkout does on a site in %s',
-    (timezone) => {
-      const { dateLabel } = setup({ gift: scheduledGift, timezone });
+  test.each([
+    'Pacific/Auckland',
+    'Pacific/Fiji',
+    'Pacific/Honolulu',
+    'Europe/London',
+    'Europe/Paris',
+    'America/Los_Angeles',
+  ])('shows the delivery day as checkout does on a site in %s', (timezone) => {
+    const { dateLabel } = setup({ gift: scheduledGift, timezone });
 
-      expect(dateLabel()).toBe('Dec 24, 2026');
-    },
-  );
+    expect(dateLabel()).toBe('Dec 24, 2026');
+  });
 
   test("shows the delivery day in the reader's locale", () => {
     const { dateLabel } = setup({
@@ -125,22 +131,56 @@ describe.each(runnerTimeZones)('GiftManagePage with the browser in %s', (runnerT
     },
   );
 
-  test('shows the day a sent gift went out, written the same way', () => {
-    const sentAt = '2026-12-20T12:00:00.000Z';
+  // A sent gift went out at an instant, so its day is the publication's day for
+  // that instant, whatever the browser's timezone. The expected days are written
+  // out rather than worked out, so no date code is checked against itself.
+  const sentGift = (sentAt: string): OpenGift => ({
+    ...scheduledGift,
+    state: 'sent',
+    delivery_date: null,
+    sent_at: sentAt,
+    link: 'https://example.com/gift/token',
+  });
+  const sentDay = (container: HTMLElement) =>
+    container.querySelectorAll('.gh-portal-gift-checkout-subtitle strong')[1]?.textContent ?? null;
+
+  test("shows the day a sent gift went out in the site's timezone", () => {
+    // 12:00 UTC is 01:00 the next day in Auckland.
     const { subtitle } = setup({
-      gift: {
-        ...scheduledGift,
-        state: 'sent',
-        delivery_date: null,
-        sent_at: sentAt,
-        link: 'https://example.com/gift/token',
-      },
+      gift: sentGift('2026-12-20T12:00:00.000Z'),
       timezone: 'Pacific/Auckland',
     });
 
-    // An instant, so the day is the browser's own day for it.
-    const sentDay = new Date(sentAt).getDate();
-    expect(subtitle()).toBe(`We emailed it to recipient@example.com on Dec ${sentDay}, 2026.`);
+    expect(subtitle()).toBe('We emailed it to recipient@example.com on Dec 21, 2026.');
+  });
+
+  test('shows the day a gift sent just after midnight in Paris went out', () => {
+    // 00:30 UTC is 01:30 on the 24th in Paris, still the 23rd in Los Angeles.
+    const { container } = setup({
+      gift: sentGift('2026-12-24T00:30:00.000Z'),
+      timezone: 'Europe/Paris',
+    });
+
+    expect(sentDay(container)).toBe('Dec 24, 2026');
+  });
+
+  test("moves the day of the same instant with the site's timezone", () => {
+    const { container } = setup({
+      gift: sentGift('2026-12-24T00:30:00.000Z'),
+      timezone: 'America/Los_Angeles',
+    });
+
+    expect(sentDay(container)).toBe('Dec 23, 2026');
+  });
+
+  test("writes the day a gift was sent in the reader's locale", () => {
+    const { container } = setup({
+      gift: sentGift('2026-12-24T00:30:00.000Z'),
+      timezone: 'Europe/Paris',
+      locale: 'fr',
+    });
+
+    expect(sentDay(container)).toBe('24 déc. 2026');
   });
 });
 
