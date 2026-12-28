@@ -1,6 +1,7 @@
 import AvatarIcon from '../../images/icons/avatar.svg?react';
 import { type Member, useAppContext } from '../../app-context';
 import { getInitials, getMemberName } from '../../utils/helpers';
+import { useState } from 'react';
 
 function getDimensionClasses() {
   return 'w-8 h-8';
@@ -25,6 +26,7 @@ type AvatarProps = {
 
 export const Avatar: React.FC<AvatarProps> = ({ member }) => {
   const { avatarSaturation, t } = useAppContext();
+  const [failedImage, setFailedImage] = useState<string | null>(null);
   const dimensionClasses = getDimensionClasses();
   const memberName = getMemberName(member, t);
 
@@ -90,12 +92,13 @@ export const Avatar: React.FC<AvatarProps> = ({ member }) => {
           <AvatarIcon className="stroke-white dark:stroke-black/60" />
         </div>
       )}
-      {member?.avatar_image && (
+      {member?.avatar_image && member.avatar_image !== failedImage && (
         <img
           alt="Avatar"
           className={`absolute left-0 top-0 rounded-full ${dimensionClasses}`}
           data-testid="avatar-image"
           src={member.avatar_image}
+          onError={() => setFailedImage(member.avatar_image)}
         />
       )}
     </>
